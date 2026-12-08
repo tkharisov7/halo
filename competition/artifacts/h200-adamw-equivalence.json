@@ -1,0 +1,29 @@
+{
+  "commit": "9d93559a9646aa6c70ce783d92468eb4b4911122",
+  "hardware": "2 x NVIDIA H200",
+  "command": "torchrun --standalone --nproc_per_node=2 tests/gpu/optimizers/test_adamw_bf16_fused.py",
+  "result": {
+    "status": "pass",
+    "checks": {
+      "fused_kernel_matches_per_parameter_kernel": true,
+      "step_matches_per_parameter_optimizer": true,
+      "fsdp2_shards_match": true,
+      "resumed_state_matches": true,
+      "device_skip_is_exact": true,
+      "scale_shapes_match": true,
+      "fused_scale_steps_run_back_to_back": true
+    },
+    "metrics": {
+      "host_ms_per_step_400_params_fused": 4.166694700000306,
+      "host_ms_per_step_400_params_per_parameter": 12.172719600000192,
+      "gpu_ms_per_step_qwen3_8b_fsdp8_fused": 3.9787840843200684,
+      "gpu_ms_per_step_qwen3_8b_fsdp8_per_parameter": 4.734720230102539,
+      "gpu_time_ratio_qwen3_8b_fsdp8": 0.8403419612892102,
+      "gpu_ms_per_step_qwen3_8b_fsdp64_fused": 0.5908160209655762,
+      "gpu_ms_per_step_qwen3_8b_fsdp64_per_parameter": 1.584671974182129,
+      "gpu_time_ratio_qwen3_8b_fsdp64": 0.3728317472582958,
+      "gpu_ms_per_step_qwen3_8b_180_layers_fsdp32_fused": 4.384511947631836,
+      "gpu_ms_per_step_qwen3_8b_180_layers_fsdp32_per_parameter_host_bound": 64.67791748046875
+    }
+  }
+}

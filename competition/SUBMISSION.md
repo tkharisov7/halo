@@ -7,8 +7,8 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: opt-hf
 - Model: Qwen/Qwen3-4B-Instruct-2507
-- Category (optimization tracks): sft-step-time
-- Reference row (optimization tracks): qwen3-4b-sft-1gpu
+- Category (optimization tracks): other (offline GRPO step time)
+- Reference row (optimization tracks): qwen3-4b-offline-grpo-1gpu
 - Best-use tracks: modal
 - Team lead: @tkharisov7
 - Branch of the public fork that holds the final code: work
@@ -25,10 +25,10 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-1gpu --point 4096x1
+python scripts/benchmarks/reference/compare.py measure qwen3-4b-offline-grpo-1gpu --point 6144x1
 ```
 
-Run from each checkout in the Halo Hopper image on one H200. The reference kit uses the pinned UltraChat `train_sft` split.
+Run from each checkout in the Halo Hopper image on one H200. The reference kit uses the pinned UltraFeedback completion groups.
 
 ## What it builds on
 
@@ -36,7 +36,7 @@ White Circle's [multi-tensor AdamWBF16 implementation](https://github.com/whitec
 
 ## Limits
 
-Hopper numerical equivalence and end-to-end Qwen3-4B measurements are pending.
+The Halo numerical equivalence suite passed on Hopper, including sharded training and optimizer-state resume. End-to-end throughput is pending. The study fixes model size and varies batch size.
 
 ## Acknowledgment
 

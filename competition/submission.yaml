@@ -34,7 +34,7 @@ partner_tracks: ["modal"]
 title: "Batching AdamWBF16 parameter updates on Hopper"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Enable the existing multi-tensor AdamWBF16 kernel on SM90. Test how grouping parameter updates affects Qwen3-4B training throughput across sequence lengths and batch sizes."
+description: "Enable the existing multi-tensor AdamWBF16 kernel on SM90. Measure how grouping parameter updates affects Qwen3-4B offline GRPO throughput at batch sizes 1 and 8."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,10 +54,10 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-1gpu --point 4096x1"       # ONE command that reproduces your result
-  config: "scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml"        # path of the configuration it uses, if any
+  command: "python scripts/benchmarks/reference/compare.py measure qwen3-4b-offline-grpo-1gpu --point 6144x1"       # ONE command that reproduces your result
+  config: "scripts/benchmarks/reference/configs/qwen3-4b-offline-grpo-1gpu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -89,12 +89,12 @@ optimization:
   # A reference row gives it (README, "Measuring an optimization").
   # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
   # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: "sft-step-time"
+  category: "other"
   # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
   # explain why in `dataset_reason`.
-  dataset: "HuggingFaceH4/ultrachat_200k"
-  subset: "train_sft, revision 8049631c405ae6576f93f445c6b8166f76f5505a"
-  dataset_reason: "The official Qwen3-4B supervised fine-tuning row uses this split and revision to construct identical training batches on both commits."
+  dataset: "openbmb/UltraFeedback"
+  subset: "train, ultrachat.jsonl, revision 40b436560ca83a8dba36114c22ab3c66e43f6d5e"
+  dataset_reason: "The official Qwen3-4B offline GRPO row builds fixed completion groups from this dataset so both commits train on the same examples."
   post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
                     # optimization, with a link to your writeup. Recommended for your final submission.
 
@@ -155,11 +155,11 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/artifacts/h200-adamw-equivalence.json"]       # paths with logs, traces or profiles
 agents: [{name: "Codex", model: "gpt-6.2-astra"}, {name: "Codex executor", model: "gpt-6.1-sol"}]          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: ""           # free form: anything else the judges should know
-limitations: "Experimental. Hopper numerical equivalence and training throughput have not yet been measured."     # free form: where it does not help, what it costs, what you did not test
+limitations: "The two-H200 equivalence suite passed. End-to-end throughput is pending. The study fixes model size and varies training batch size."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "Qwen/Qwen3-4B-Instruct-2507", reference_row: "qwen3-4b-sft-1gpu"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "Qwen/Qwen3-4B-Instruct-2507", reference_row: "qwen3-4b-offline-grpo-1gpu"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
