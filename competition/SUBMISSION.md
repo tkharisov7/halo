@@ -19,8 +19,12 @@ Halo launches one AdamWBF16 update kernel per eligible tensor on Hopper. This ch
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Qwen3-4B offline GRPO throughput rose from **6.92 to 7.37 samples/s per GPU** under the reference kit’s geometric-mean score, a **6.50% gain**. Each point used one H200, a maximum completion length of 6,144, seed 42 and three interleaved repeats per commit. Both points passed the data and loss checks.
+
+| Batch size | Baseline samples/s | Grouped samples/s |
+| ---: | ---: | ---: |
+| 1 | 4.21 | 4.77 |
+| 8 | 11.4 | 11.4 |
 
 ## How to reproduce
 
@@ -38,7 +42,7 @@ White Circle's [multi-tensor AdamWBF16 implementation](https://github.com/whitec
 
 ## Limits
 
-The Halo numerical equivalence suite passed on Hopper, including sharded training and optimizer-state resume. End-to-end throughput is pending. The study fixes model size and varies batch size.
+The gain exceeded measurement noise at batch size 1. At batch size 8 the change was within noise. Measurements cover one model size on H200. The broader CPU conventions suite reproduced the same failures on the original and modified commits.
 
 ## Acknowledgment
 

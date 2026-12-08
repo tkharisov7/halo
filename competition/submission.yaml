@@ -34,7 +34,7 @@ partner_tracks: ["modal"]
 title: "Batching AdamWBF16 parameter updates on Hopper"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Enable the existing multi-tensor AdamWBF16 kernel on SM90. Measure how grouping parameter updates affects Qwen3-4B offline GRPO throughput at batch sizes 1 and 8."
+description: "Enable the existing multi-tensor AdamWBF16 kernel on SM90 so up to 256 compatible tensors share a launch. Qwen3-4B offline GRPO throughput improves 6.50% across batch sizes 1 and 8."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -68,18 +68,30 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  metric: samples per second per GPU, geometric mean over the reference row's points
+  unit: samples/s/GPU
+  repeats: 3
+  seed: 42
+  baseline: 6.92
+  value: 7.37
+  conditions: 'reference row qwen3-4b-offline-grpo-1gpu (scripts/benchmarks/reference/rows.yaml), 100 steps, one discarded
+    warm-up launch per side per point, 3 interleaved repeats per side, base d18283633f241412d888c2d9a3c3858698be38bd, gain
+    1.0650 (+6.50%): the geometric mean of the speedups of the 2 points both sides fit, a point within noise counted as 1.0
+    (seq 6k, batch 8). Not measured: none. Checks passed on every repeat: finite_loss, batch_digests, step1_loss, loss_mean.
+    Peak allocated GiB, base/head: seq 6k, batch 1 31.5/31.5; seq 6k, batch 8 31.6/31.6. Median seconds from launch to the
+    end of step 1, base/head: seq 6k, batch 1 50.7/49.1; seq 6k, batch 8 49.3/52.0. Median seconds from launch to the start
+    of the measured window, base/head: seq 6k, batch 1 51.8/50.0; seq 6k, batch 8 52.0/54.7. Step-1 gradient norm, the base''s
+    median and range and the head''s median, printed and not judged: seq 6k, batch 1 3.3 (3.3 to 3.3)/3.3; seq 6k, batch 8
+    1.4 (1.4 to 1.4)/1.4. The update record, printed and not judged: the fewest parameters an optimizer step ran over while
+    they held a gradient, base/head, and whether every repeat''s optimizer steps matched the first base repeat''s: seq 6k,
+    batch 1 398/398, as the first base repeat; seq 6k, batch 8 398/398, as the first base repeat.'
+  points:
+  - label: seq 6k, batch 1
+    baseline: 4.21
+    value: 4.77
+  - label: seq 6k, batch 8
+    baseline: 11.4
+    value: 11.4
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -120,7 +132,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal hosts the Halo Hopper image for the Qwen3-4B benchmark and AdamWBF16 numerical checks."          # which partner platforms you used, and for what
+  used: "Modal ran Halo 1.3.0 on H200s for the full offline GRPO comparison, clean-checkout reproduction, a one-point SFT preview and two-GPU equivalence tests. These used about 42.9 H200-minutes, with CPU tests run separately."          # which partner platforms you used, and for what
   url: "https://huggingface.co/spaces/tkharisov7/halo-hopper-adamw"           # where to look at what you built, for example a demo
   video: ""
 
@@ -138,7 +150,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -155,10 +167,10 @@ writeup: "https://huggingface.co/spaces/tkharisov7/halo-hopper-adamw"         # 
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/artifacts/h200-adamw-equivalence.json"]       # paths with logs, traces or profiles
+artifacts: ["competition/artifacts/qwen3-4b-offline-grpo-h200.json", "competition/artifacts/h200-adamw-equivalence.json", "competition/artifacts/qwen3-4b-sft-h200-preview.json"]       # paths with logs, traces or profiles
 agents: [{name: "Codex", model: "gpt-6.2-astra"}, {name: "Codex executor", model: "gpt-6.1-sol"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: "The two-H200 equivalence suite passed. End-to-end throughput is pending. The study fixes model size and varies training batch size."     # free form: where it does not help, what it costs, what you did not test
+notes: "The numerical equivalence suite passed all seven checks on two H200s. All 148 CPU optimizer tests and lint on the changed Python files passed. The SFT artifact is a separate one-repeat preview."           # free form: anything else the judges should know
+limitations: "The improvement exceeded noise at batch size 1. Batch size 8 was within noise. The study covers one model size on H200. The full CPU conventions suite on Modal had the same 26 failures and 19 errors on both commits."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
