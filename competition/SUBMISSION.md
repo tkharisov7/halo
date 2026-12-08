@@ -28,7 +28,9 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 python scripts/benchmarks/reference/compare.py measure qwen3-4b-offline-grpo-1gpu --point 6144x1
 ```
 
-Run from each checkout in the Halo Hopper image on one H200. The reference kit uses the pinned UltraFeedback completion groups.
+Allow three minutes per invocation in the Halo Hopper image on one H200. The command ran on clean base and modified checkouts with matching batch digests. The reference kit uses the pinned UltraFeedback completion groups.
+
+[Public write-up](https://huggingface.co/spaces/tkharisov7/halo-hopper-adamw)
 
 ## What it builds on
 
