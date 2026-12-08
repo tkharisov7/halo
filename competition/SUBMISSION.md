@@ -15,7 +15,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Halo launches one AdamWBF16 update kernel per eligible tensor on Hopper. This change allows up to 256 compatible tensors to share each launch, using the existing Blackwell code path. The hypothesis is that reducing launch and transfer overhead helps most at smaller token batches.
 
 ## Result
 
@@ -32,11 +32,11 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+White Circle's [multi-tensor AdamWBF16 implementation](https://github.com/whitecircle/halo/blob/d18283633f241412d888c2d9a3c3858698be38bd/halo/optimizers/adamw_bf16.py).
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Hopper numerical equivalence and end-to-end Qwen3-4B measurements are pending.
 
 ## Acknowledgment
 
